@@ -104,7 +104,7 @@ $env:MYSQL_PASSWORD="你的数据库密码"
 
 ```bash
 # 复制模板文件
-cp .env.example .env
+cp .env .env
 
 # 编辑 .env，填入真实的 API Key
 ```

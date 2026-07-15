@@ -29,9 +29,13 @@ public class MyChatMemoryStore implements ChatMemoryStore{
         }
 
         //查询当前用户的对话记录
-        ChatMemoryEntity chatMemoryEntity = chatMemoryMapper.selectOne(
-                new LambdaQueryWrapper<ChatMemoryEntity>().eq(ChatMemoryEntity::getMemoryId,memoryIdInt)
+        List<ChatMemoryEntity> list = chatMemoryMapper.selectList(
+                new LambdaQueryWrapper<ChatMemoryEntity>()
+                        .eq(ChatMemoryEntity::getMemoryId, memoryIdInt)
+                        .orderByDesc(ChatMemoryEntity::getId)
+                        .last("LIMIT 1")
         );
+        ChatMemoryEntity chatMemoryEntity = list.isEmpty() ? null : list.get(0);
         //判断是否有对话记录
         if (chatMemoryEntity == null || chatMemoryEntity.getMessageJson() == null) {
             return new ArrayList<>();
@@ -48,10 +52,13 @@ public class MyChatMemoryStore implements ChatMemoryStore{
         }
 
         //查询当前用户的聊天记录
-        ChatMemoryEntity chatMemoryEntity = chatMemoryMapper.selectOne(
+        List<ChatMemoryEntity> list = chatMemoryMapper.selectList(
                 new LambdaQueryWrapper<ChatMemoryEntity>()
                         .eq(ChatMemoryEntity::getMemoryId, memoryIdInt)
+                        .orderByDesc(ChatMemoryEntity::getId)
+                        .last("LIMIT 1")
         );
+        ChatMemoryEntity chatMemoryEntity = list.isEmpty() ? null : list.get(0);
 
         //将消息列表序列化为 JSON
         String json = ChatMessageSerializer.messagesToJson(messages);

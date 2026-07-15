@@ -52,6 +52,7 @@ public class ChatController {
                 messageService.save(aiMsg);
             });
         }catch (Exception e){
+            e.printStackTrace();
             return Flux.just("服务器正在重连，请稍后重试");
         }
     }
