@@ -1,0 +1,147 @@
+
+#app {
+    height: 100vh;
+}
+.ai-chat-container {
+
+    display: flex;
+
+    .menu-title {
+        /*文本对齐方式: 居中对齐*/
+        text-align: center;
+        /*添加一个内容到边边的距离*/
+        padding: 20px;
+        border-bottom: 1px solid #434a50;
+        /*background-color: red;*/
+    }
+    .chat-main {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 0px;
+        background-color: #F5F7FA;
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #fff;
+            /* background-color: red; */
+
+            .msg-item {
+                display: flex;
+                margin-bottom: 10px;
+
+                .msg-avatar {
+                    margin-right: 15px;
+                }
+                .message-content {
+                    max-width: 70%;
+                    min-width: 16px;
+                    /*background-color: red;*/
+                    .msg-sender {
+                        font-weight: bold;
+                        margin-bottom: 5px;
+                        color: #333;
+                    }
+                    .msg-text {
+                        padding: 0 15px;
+                        span {
+                            padding: 10px 15px;
+                            border-radius: 10px;
+                            line-height: 1.5;
+                            display: inline-block;
+                            background-color: #F2F6FC;
+                            img {
+                                width: 100px;
+                                margin-left: 5px;
+                            }
+                        }
+                    }
+                    .msg-time {
+                        /*字体大小*/
+                        font-size: 12px;
+                        /*时间文字的颜色*/
+                        color: #999;
+                        /*让时间离开上方聊天内容5px*/
+                        margin-top: 5px;
+                    }
+                }
+            }
+            .ai {}
+            .user {
+                justify-content: flex-end;
+                .msg-avatar {
+                    /* 用户头像调整*/
+                    order: 1;
+                    margin-right: 1px;
+                    margin-left: 15px;
+                }
+                .message-content {
+                    text-align: right;
+                    .msg-sender {}
+                    .msg-text {
+                        color: #fff;
+                        span {
+                            background-color: #409EFF;
+                        }
+                    }
+
+                }
+            }
+        }
+        .chat-input {
+            height: 150px;
+
+            padding: 15px;
+            background-color: #fff;
+            /*在输入框的上边 加一个边框，
+            使之能与聊天信息 框 分割*/
+            border-top: 1px solid #EBEEF5;
+            .input-actions {
+                margin-top: 10px;
+                text-align: right;
+            }
+        }
+    }
+
+}
+
+
+/*思考内容*/
+.think-container {
+    margin-top: 16px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(67, 97, 238, 0.2);
+    position: relative;
+
+    .think-toggle {
+        background-color: rgba(67, 97, 238, 0.1);
+        padding: 10px 14px;
+        font-size: 13px;
+        color: #4361ee;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        border-radius: 8px 8px 0 0;
+        user-select: none;
+        font-weight: 500;
+    }
+
+    .think-content {
+        background-color: rgba(67, 97, 238, 0.03);
+        padding: 14px;
+        font-size: 14px;
+        border-radius: 0 0 8px 8px;
+        line-height: 1.6;
+        color: #4b5563;
+        border-top: none;
+        display: none;
+    }
+
+    .markdown-content {
+        line-height: 1.6;
+        font-size: 15px;
+    }
+}

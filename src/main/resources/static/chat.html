@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI问答</title>
+    <link rel="stylesheet" href="css/elementIndex.css">
+    <link rel="stylesheet" href="css/elementUiIndex2.css">
+    <link rel="stylesheet" href="css/chat.css">
+</head>
+<body>
+<!--div#app + Tab-->
+<div id="app">
+    <template>
+        <div class="ai-chat-container">
+            <el-container style="height: 100vh">
+                <el-aside style="width: 200px;
+                        background-color: #4db3ff;
+                        color: #fff">
+                    <div class="menu-title">
+                        <h3>AI聊天助手</h3>
+                    </div>
+
+                    <el-menu default-active="1" active-text-color="#DCB470FF" text-color="#fff"
+                             background-color="#545c64">
+                        <el-menu-item index="1">
+                            <span>新对话</span>
+                        </el-menu-item>
+                        <el-menu-item index="2">
+                            <span>对话历史</span>
+                        </el-menu-item>
+                    </el-menu>
+                </el-aside>
+
+                <!--calculator-->
+                <el-container style="width: 800px; background-color: #8c939d">
+                    <!--聊天区域-->
+                    <el-main class="chat-main">
+                        <div class="chat-messages" ref="messageContainer">
+                            <div :class="['msg-item', msg.sender ]" v-for="(msg, index) in messages" :key="index">
+
+                                <el-avatar class="msg-avatar" icon="el-icon-star-on"
+                                           :style="{ backgroundColor: msg.sender === 'ai' ? '#67c2ff' : '#409eff'}"></el-avatar>
+                                <div class="message-content">
+                                    <div class="msg-sender">{{ msg.sender == 'ai' ? 'AI助手' : '我' }}</div>
+                                    <div class="msg-text">
+                                        <span  v-html="msg.content"></span>
+                                    </div>
+                                    <div class="msg-time">{{ msg.createTime }}</div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="chat-input">
+                            <el-input type="textarea"
+                                      row="3"
+                                      @keyup.enter.native="sendMessage"
+                                      placeholder="请输入文本..."
+                                      v-model="inputMessage"
+                                      resize="none"></el-input>
+                            <div class="input-actions">
+                                <el-button type="primary" :disabled="!inputMessage.trim()" @click="sendMessage">发送</el-button>
+                                <el-button>清空</el-button>
+                            </div>
+                        </div>
+                    </el-main>
+                </el-container>
+            </el-container>
+        </div>
+    </template>
+
+</div>
+
+<script src="js/jquery-3.2.1.js"></script>
+<script src="js/elementVue.js"></script>
+<script src="js/elementIndex.js"></script>
+<script src="js/marked.min.js"></script>
+<script src="js/dayjs.min.js"></script>
+<script>
+    //在页面加载的时候设置Markdown的渲染选项
+    $(function (){
+        marked.setOptions({
+            breaks:true, //支持gitHub风格的换行符
+            gfm:true  //支持gitHub的markdown内容设置
+        })
+    })
+
+    new Vue({
+        el: '#app',
+        data() {
+            return {
+                //对话记录保存
+                messages: [{
+                    sender: "ai",
+                    content: '您好，我是AI聊天助手，需要帮您解决什么问题',
+                    createTime: dayjs().format("YYYY-MM-DD HH:mm:ss")
+                }],
+                //用户输入的内容
+                inputMessage: "",
+                //是否加载中
+                loading: false,
+                //当前ai回答在messages列表中索引值
+                currentStreamingIndex: -1
+            }
+        },
+        //页面初始化加载组件
+        created(){
+            this.getChatHistory();
+        },
+        methods: {
+            //获取聊天记录
+            getChatHistory(){
+                //定义变量指定vue对象
+                var that = this;
+                //发送ajax请求
+                $.ajax({
+                    url:"/chat/chatHistory",
+                    type:"post",
+                    success(res){
+                        if(res.msg=="请求成功"){
+                            //将保存的聊天历史存放到页面保存聊天历史的集合中
+                            res.data.forEach(e=>{
+                                if(e.sender=='ai'&&e.type=='1'){
+                                    //图片处理
+                                    let imgList = JSON.parse(e.content);
+
+                                    let imgDom = '';
+                                    imgList.forEach(url=>imgDom+=`<div class="el-image" style="width:100px">
+                                                <img src="${url}" alt="">
+                                              </div>`)
+                                    e.content = imgDom
+                                }else if(e.sender=='ai'&&e.type=="2"){
+                                    //音频处理
+                                    e.content  = `<audio controls src="tts/${e.content}"/>`
+                                }else{
+                                    //将对象中的内容使用marked解析，使其变为带有格式的文本
+                                    e.content = marked.parse(e.content);
+                                }
+                                that.messages.push(e)
+                            })
+                            //加载聊天记录之后自动滚动到最新的聊天位置
+                            that.$nextTick(()=>{
+                                that.scrollToBottom();
+                            })
+                        }else{
+                            alert(res.msg)
+                        }
+                    }
+                })
+            },
+            //发送信息向ai提问
+            async sendMessage(){
+                //组装用户发送的信息到页面展示
+                const userMsg = {
+                    sender:'user',
+                    content:this.inputMessage,
+                    createTime: dayjs().format("YYYY-MM-DD HH:mm:ss")
+                }
+                this.messages.push(userMsg);
+
+                //准备发送请求的url地址
+                let url = "/chat/stream?userMsg="+this.inputMessage;
+
+                //清空输入框的内容
+                this.inputMessage = '';
+
+                //添加AI回答的内容的占位信息
+                const aiMsg = {
+                    sender:'ai',
+                    content:"AI正在思考中.....",
+                    createTime: dayjs().format("YYYY-MM-DD HH:mm:ss")
+                }
+                this.messages.push(aiMsg);
+
+                //请求发送
+                let response = await fetch(url,{});
+
+                //获取接口响应的读取器
+                const reader = response.body.getReader();
+                //解码器
+                const decoder = new TextDecoder();
+
+                //定义变量接收完整回答
+                let aiResp = "";
+
+                while(true){
+                    const {done,value} =await reader.read();
+                    //通过终止标志done判断回答是否结束
+                    if(done){
+                        break;
+                    }
+                    //拼装完整回答
+                    aiResp+=decoder.decode(value,{stream:true});
+
+                    //将ai的占位内容替换,使用marked进行内容格式优化
+                    this.messages[this.messages.length-1].content = marked.parse(aiResp);
+
+                    //当内容超出了窗口高度，自动进行向下滚动
+                    this.$nextTick(()=>{
+                        this.scrollToBottom();
+                    })
+                }
+            },
+            //当用户或者ai进行回答的时候，聊天窗口自动向下滚动
+            scrollToBottom(){
+                //通过ref获取消息容器
+                const container = this.$refs.messageContainer;
+                if(container){
+                    container.scrollTop = container.scrollHeight;
+                }
+            }
+
+
+        }
+    })
+</script>
+</body>
+</html>
